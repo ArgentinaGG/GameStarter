@@ -40,9 +40,54 @@ namespace gg.argentina.gamestarter.Editor
         {
             DrawProjectStructure();
             EditorGUILayout.Space();
+            DrawCopilotInstructions();
+            EditorGUILayout.Space();
             DrawCopilotSkills();
             EditorGUILayout.Space();
             DrawLocalizationModule();
+        }
+
+        private static void DrawCopilotInstructions()
+        {
+            EditorGUILayout.LabelField("Copilot Instructions", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("Create an empty .github/copilot-instructions.md file in the project root. An existing file will be left unchanged.", MessageType.Info);
+
+            if (GUILayout.Button("Create Copilot Instructions"))
+                CreateCopilotInstructions();
+        }
+
+        private static void CreateCopilotInstructions()
+        {
+            try
+            {
+                DirectoryInfo projectRoot = Directory.GetParent(Application.dataPath);
+                if (projectRoot == null)
+                    throw new InvalidOperationException("Could not determine the Unity project root.");
+
+                string githubFolder = Path.Combine(projectRoot.FullName, ".github");
+                string instructionsPath = Path.Combine(githubFolder, "copilot-instructions.md");
+                if (File.Exists(instructionsPath))
+                    return;
+
+                Directory.CreateDirectory(githubFolder);
+                try
+                {
+                    using (new FileStream(instructionsPath, FileMode.CreateNew, FileAccess.Write))
+                    {
+                    }
+                }
+                catch (IOException) when (File.Exists(instructionsPath))
+                {
+                    return;
+                }
+
+                EditorUtility.DisplayDialog("GameStarter", "Created .github/copilot-instructions.md in the project root.", "OK");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("GameStarter", $"Copilot instructions could not be created: {exception.Message}", "OK");
+            }
         }
 
         private static void DrawCopilotSkills()
