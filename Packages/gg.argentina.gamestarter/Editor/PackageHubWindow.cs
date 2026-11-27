@@ -50,7 +50,7 @@ namespace gg.argentina.gamestarter.Editor
         private static void DrawCopilotInstructions()
         {
             EditorGUILayout.LabelField("Copilot Instructions", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Create an empty .github/copilot-instructions.md file in the project root. An existing file will be left unchanged.", MessageType.Info);
+            EditorGUILayout.HelpBox("Create .github/copilot-instructions.md from the GameStarter template. An existing file will be left unchanged.", MessageType.Info);
 
             if (GUILayout.Button("Create Copilot Instructions"))
                 CreateCopilotInstructions();
@@ -69,16 +69,26 @@ namespace gg.argentina.gamestarter.Editor
                 if (File.Exists(instructionsPath))
                     return;
 
-                Directory.CreateDirectory(githubFolder);
-                try
+                UnityPackageInfo package = UnityPackageInfo.FindForAssembly(typeof(LocalizationConfig).Assembly);
+                if (package == null || string.IsNullOrWhiteSpace(package.resolvedPath))
+                    throw new InvalidOperationException("Could not locate the installed GameStarter package.");
+
+                string templatePath = Path.Combine(package.resolvedPath, "Samples~", "Copilot", "copilot-instructions.template.md");
+                using (var template = new FileStream(templatePath, FileMode.Open, FileAccess.Read))
                 {
-                    using (new FileStream(instructionsPath, FileMode.CreateNew, FileAccess.Write))
+                    Directory.CreateDirectory(githubFolder);
+                    FileStream instructions;
+                    try
                     {
+                        instructions = new FileStream(instructionsPath, FileMode.CreateNew, FileAccess.Write);
                     }
-                }
-                catch (IOException) when (File.Exists(instructionsPath))
-                {
-                    return;
+                    catch (IOException) when (File.Exists(instructionsPath))
+                    {
+                        return;
+                    }
+
+                    using (instructions)
+                        template.CopyTo(instructions);
                 }
 
                 EditorUtility.DisplayDialog("GameStarter", "Created .github/copilot-instructions.md in the project root.", "OK");
